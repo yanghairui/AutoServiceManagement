@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block title %}乘车通知 - 汽车服务管理系统{% endblock %}
+
+{% block content %}
+
+<div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap;">
+        <div>
+            {% if request.user.role == "parent" %}
+                <h2>我的乘车通知</h2>
+                <p class="muted">查看关联孩子的上车和下车动态。</p>
+            {% else %}
+                <h2>乘车动态通知</h2>
+                <p class="muted">查看系统生成的学生上车、下车通知记录。</p>
+            {% endif %}
+        </div>
+
+        <a href="{% url 'dashboard' %}" class="btn" style="background:#754c32;">
+            返回工作台
+        </a>
+    </div>
+
+    <p>
+        全部通知：{{ notifications|length }}
+        ｜未读通知：<strong>{{ unread_count }}</strong>
+    </p>
+</div>
+
+<div style="margin-top:20px;">
+    {% for item in notifications %}
+        <div class="card" style="margin-bottom:15px;border-left:4px solid {% if item.is_read %}#d9dee7{% else %}#315b91{% endif %};">
+            <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+                <h3 style="margin-top:0;">{{ item.title }}</h3>
+
+                {% if item.is_read %}
+                    <span class="muted">已读</span>
+                {% else %}
+                    <strong style="color:#315b91;">未读</strong>
+                {% endif %}
+            </div>
+
+            <p>{{ item.message }}</p>
+
+            <p class="muted">
+                学生：{{ item.student.name }}
+                ｜任务编号：{{ item.task.task_no }}
+            </p>
+
+            <p class="muted">
+                通知时间：{{ item.created_at|date:"Y-m-d H:i:s" }}
+            </p>
+
+            {% if request.user.role == "parent" and not item.is_read %}
+                <form method="post" action="{% url 'notifications:mark_read' item.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn">标记为已读</button>
+                </form>
+            {% endif %}
+        </div>
+    {% empty %}
+        <div class="card">
+            <p class="muted">目前还没有乘车通知。</p>
+        </div>
+    {% endfor %}
+</div>
+
+{% endblock %}

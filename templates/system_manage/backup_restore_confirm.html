@@ -1,0 +1,48 @@
+﻿{% extends "base.html" %}
+
+{% block title %}确认数据库恢复{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h2>确认数据库恢复</h2>
+
+    <div style="padding:16px; margin:16px 0; border:1px solid #d9a441; border-radius:8px;">
+        <h3>请注意：这是一个重要的数据操作</h3>
+        <p>恢复数据库后，当前数据库中的业务数据将被所选备份中的数据替代。</p>
+        <p>备份之后新增的业务数据可能不再出现在恢复后的数据库中。</p>
+        <p>系统会在恢复前自动创建当前数据库的安全备份，不会主动删除历史备份。</p>
+    </div>
+
+    <p>准备恢复的备份文件：</p>
+    <p><strong>{{ backup_filename }}</strong></p>
+
+    <form method="post">
+        {% csrf_token %}
+
+        <div style="margin:16px 0;">
+            <label for="confirmation">
+                请输入 RESTORE 以确认恢复：
+            </label>
+            <input
+                type="text"
+                id="confirmation"
+                name="confirmation"
+                required
+                autocomplete="off"
+                style="display:block; width:100%; max-width:360px; padding:10px; margin-top:8px;"
+            >
+        </div>
+
+        <button type="submit" class="btn">
+            确认恢复数据库
+        </button>
+
+        <a
+            href="{% url 'system_manage:backup_management' %}"
+            class="btn"
+        >
+            取消
+        </a>
+    </form>
+</div>
+{% endblock %}

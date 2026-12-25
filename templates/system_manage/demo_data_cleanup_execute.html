@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block title %}正式执行演示数据清理{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h2>正式执行演示数据清理</h2>
+
+    <div style="margin:18px 0;padding:16px;background:#fff1f0;border:1px solid #e5a5a0;border-radius:8px;">
+        <strong>重要：此操作将真实删除业务数据，且无法通过页面撤销。</strong>
+        <p>系统会先创建并验证数据库备份，只有备份通过验证后才会执行删除。</p>
+    </div>
+
+    <h3>本次清理范围</h3>
+    <p>业务记录：<strong>{{ preview.total_business_records }}</strong> 条</p>
+    <p>普通账号：<strong>{{ preview.business_users|length }}</strong> 个</p>
+    <p>保留管理账号：<strong>{{ preview.protected_users|length }}</strong> 个</p>
+
+    <h3>保留的管理账号</h3>
+    <ul>
+        {% for user in preview.protected_users %}
+        <li>{{ user.username }}（{{ user.role }}）</li>
+        {% endfor %}
+    </ul>
+
+    {% if preview.other_users %}
+    <p style="color:#b91c1c;font-weight:bold;">
+        检测到清理范围之外的账号，禁止执行清理。
+    </p>
+    {% else %}
+    <p>未发现清理范围之外的账号。</p>
+    {% endif %}
+
+    <p>当前预览快照有效期为15分钟。若数据发生变化，必须重新预览。</p>
+
+    {% if not preview.other_users %}
+    <form method="post" style="margin-top:24px;">
+        {% csrf_token %}
+        <label for="confirmation" style="display:block;margin-bottom:8px;font-weight:bold;">
+            如确认执行，请输入：CLEANUP BUSINESS DATA
+        </label>
+        <input
+            type="text"
+            id="confirmation"
+            name="confirmation"
+            autocomplete="off"
+            required
+            style="width:100%;max-width:420px;padding:11px;border:1px solid #ccd4df;border-radius:6px;box-sizing:border-box;"
+        >
+        <div style="margin-top:16px;">
+            <button type="submit" class="btn"
+                onclick="return confirm('确定提交正式清理请求？系统将先备份，再删除业务数据。');">
+                确认执行正式清理
+            </button>
+        </div>
+    </form>
+    {% endif %}
+
+    <div style="margin-top:24px;">
+        <a href="{% url 'system_manage:demo_data_cleanup_preview' %}" class="btn">
+            返回清理预览
+        </a>
+    </div>
+</div>
+{% endblock %}

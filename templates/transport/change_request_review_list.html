@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+
+{% block title %}临时乘车变更审核{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap;">
+        <div>
+            <h2>临时乘车变更审核</h2>
+            <p class="muted">审核家长提交的临时乘车变更申请。</p>
+        </div>
+        <a href="{% url 'dashboard' %}" class="btn" style="background:#754c32;">返回工作台</a>
+    </div>
+</div>
+
+<div style="margin-top:20px;">
+    {% for item in change_requests %}
+        <div class="card" style="margin-bottom:15px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+                <h3>{{ item.student.name }} - {{ item.request_date|date:"Y-m-d" }}</h3>
+
+                {% if item.status == "pending" %}
+                    <strong>待审核</strong>
+                {% elif item.status == "approved" %}
+                    <strong style="color:green;">已通过</strong>
+                {% else %}
+                    <strong style="color:#b42318;">已拒绝</strong>
+                {% endif %}
+            </div>
+
+            <p>申请家长：{{ item.parent }}</p>
+            <p>乘车方向：{{ item.get_direction_display }}</p>
+
+            <p>
+                原班次：
+                {{ item.original_snapshot.schedule_time|default:"未记录" }}
+                → 申请班次：
+                {{ item.requested_schedule|default:"未设置" }}
+            </p>
+
+            <p>
+                原乘车站点：
+                {{ item.original_snapshot.pickup_stop_name }}
+                → {{ item.original_snapshot.dropoff_stop_name }}
+            </p>
+
+            <p>
+                申请变更：
+                {% if item.direction == "morning" %}
+                    上车站点调整为 {{ item.requested_pickup_stop.name }}
+                {% else %}
+                    下车站点调整为 {{ item.requested_dropoff_stop.name }}
+                {% endif %}
+            </p>
+
+            <p>申请原因：{{ item.reason }}</p>
+            <p class="muted">提交时间：{{ item.created_at|date:"Y-m-d H:i:s" }}</p>
+
+            {% if item.status == "pending" %}
+                <form method="post" action="{% url 'transport:change_request_review_action' item.pk %}">
+                    {% csrf_token %}
+
+                    <div style="margin:12px 0;">
+                        <label for="review_notes_{{ item.pk }}">审核意见</label>
+                        <textarea
+                            id="review_notes_{{ item.pk }}"
+                            name="review_notes"
+                            class="form-input"
+                            rows="3"
+                            style="width:100%;"
+                            placeholder="拒绝申请时必须填写拒绝原因；通过申请时可填写说明。"
+                        ></textarea>
+                    </div>
+
+                    <button
+                        type="submit"
+                        name="action"
+                        value="approved"
+                        class="btn"
+                        onclick="return confirm('确定通过这项申请吗？');"
+                    >
+                        审核通过
+                    </button>
+
+                    <button
+                        type="submit"
+                        name="action"
+                        value="rejected"
+                        class="btn"
+                        style="background:#b42318;"
+                        onclick="return confirm('确定拒绝这项申请吗？');"
+                    >
+                        拒绝申请
+                    </button>
+                </form>
+            {% else %}
+                <p>
+                    审核人员：{{ item.reviewed_by|default:"未记录" }}
+                </p>
+                <p>
+                    审核时间：
+                    {% if item.reviewed_at %}
+                        {{ item.reviewed_at|date:"Y-m-d H:i:s" }}
+                    {% else %}
+                        未记录
+                    {% endif %}
+                </p>
+                <p>审核意见：{{ item.review_notes|default:"无" }}</p>
+            {% endif %}
+        </div>
+    {% empty %}
+        <div class="card">
+            <p class="muted">目前没有临时乘车变更申请。</p>
+        </div>
+    {% endfor %}
+</div>
+{% endblock %}

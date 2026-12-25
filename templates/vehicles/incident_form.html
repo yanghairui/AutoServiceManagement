@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}上报出车异常 - 汽车服务管理系统{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap;margin-bottom:20px;">
+        <h2 style="margin:0;">上报出车异常</h2>
+        <a href="{% url 'dashboard' %}" class="btn" style="background:#754c32;white-space:nowrap;">返回工作台</a>
+    </div>
+
+    <p class="muted">
+        任务编号：{{ task.task_no }}
+        ｜车辆：{{ task.vehicle.plate_number }}
+        ｜路线：{{ task.route.name }}
+    </p>
+
+    <p class="muted">
+        请如实填写异常情况。提交后由调度员或管理员审核处理。
+    </p>
+
+    <form method="post">
+        {% csrf_token %}
+
+        {% for field in form %}
+            <div style="margin-top:18px;">
+                <label for="{{ field.id_for_label }}">
+                    {{ field.label }}
+                </label>
+                {{ field }}
+
+                {% for error in field.errors %}
+                    <p style="color:#c0392b;">{{ error }}</p>
+                {% endfor %}
+            </div>
+        {% endfor %}
+
+        {% if form.non_field_errors %}
+            <div class="message">{{ form.non_field_errors }}</div>
+        {% endif %}
+
+        <div style="margin-top:22px;display:flex;gap:12px;flex-wrap:wrap;">
+            <button type="submit" class="btn"
+                    onclick="return confirm('确认提交本次异常报告吗？');">
+                提交异常报告
+            </button>
+            <a href="{% url 'transport:driver_task_detail' task.pk %}"
+               class="btn" style="background:#68778b;">
+                返回任务详情
+            </a>
+        </div>
+    </form>
+</div>
+{% endblock %}

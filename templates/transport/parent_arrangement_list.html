@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block title %}孩子固定乘车安排{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap;">
+        <div>
+            <h2>孩子固定乘车安排</h2>
+            <p class="muted">
+                查看您所关联孩子的上学、放学固定乘车安排及有效日期。
+            </p>
+        </div>
+        <a href="{% url 'dashboard' %}" class="btn" style="background:#754c32;">返回工作台</a>
+    </div>
+</div>
+
+{% for item in arrangements %}
+<div class="card" style="margin-top:15px;">
+    <h3>{{ item.student.name }}（{{ item.student.student_no }}）</h3>
+
+    <p>
+        <strong>乘车方向：</strong>
+        {{ item.get_direction_display }}
+    </p>
+
+    <p>
+        <strong>每周日期：</strong>
+        {{ item.get_weekday_display }}
+    </p>
+
+    <p>
+        <strong>发车班次：</strong>
+        {% if item.schedule %}
+            {{ item.schedule.departure_time|time:"H:i" }}
+        {% else %}
+            未设置
+        {% endif %}
+    </p>
+
+    <p>
+        <strong>乘车路线：</strong>
+        {{ item.route.name }}
+    </p>
+
+    <p>
+        <strong>上车站点：</strong>
+        {{ item.pickup_stop.name }}
+    </p>
+
+    <p>
+        <strong>下车站点：</strong>
+        {{ item.dropoff_stop.name }}
+    </p>
+
+    <p>
+        <strong>生效日期：</strong>
+        {{ item.effective_from|date:"Y-m-d" }}
+        至
+        {% if item.effective_to %}
+            {{ item.effective_to|date:"Y-m-d" }}
+        {% else %}
+            长期有效
+        {% endif %}
+    </p>
+
+    {% if item.notes %}
+        <p><strong>乘车说明：</strong>{{ item.notes }}</p>
+    {% endif %}
+</div>
+{% empty %}
+<div class="card" style="margin-top:15px;">
+    <p class="muted">
+        当前没有可查看的固定乘车安排。如有疑问，请联系调度员。
+    </p>
+</div>
+{% endfor %}
+{% endblock %}

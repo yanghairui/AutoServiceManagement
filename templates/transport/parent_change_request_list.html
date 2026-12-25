@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block title %}我的临时乘车变更申请{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap;">
+        <div>
+            <h2>我的临时乘车变更申请</h2>
+            <p class="muted">查看孩子临时乘车变更的申请和审核进度。</p>
+        </div>
+
+        <div>
+            <a href="{% url 'transport:parent_change_request_create' %}" class="btn" style="background:#754c32;">
+                提交新申请
+            </a>
+            <a href="{% url 'dashboard' %}" class="btn">
+                返回工作台
+            </a>
+        </div>
+    </div>
+</div>
+
+<div style="margin-top:20px;">
+    {% for item in change_requests %}
+        <div class="card" style="margin-bottom:15px;">
+            <h3>{{ item.student.name }} - {{ item.request_date|date:"Y-m-d" }}</h3>
+
+            <p>乘车方向：{{ item.get_direction_display }}</p>
+
+            <p>
+                原班次：
+                {{ item.original_snapshot.schedule_time|default:"未记录" }}
+                → 申请班次：
+                {{ item.requested_schedule|default:"未设置" }}
+            </p>
+
+            <p>
+                原安排：
+                {{ item.original_snapshot.pickup_stop_name }}
+                → {{ item.original_snapshot.dropoff_stop_name }}
+            </p>
+
+            <p>
+                申请变更：
+                {% if item.direction == "morning" %}
+                    上车站点调整为 {{ item.requested_pickup_stop.name }}
+                {% else %}
+                    下车站点调整为 {{ item.requested_dropoff_stop.name }}
+                {% endif %}
+            </p>
+
+            <p>申请原因：{{ item.reason }}</p>
+
+            <p>
+                审核状态：
+                {% if item.status == "pending" %}
+                    <strong>待审核</strong>
+                {% elif item.status == "approved" %}
+                    <strong style="color:green;">已通过</strong>
+                {% else %}
+                    <strong style="color:#b42318;">已拒绝</strong>
+                {% endif %}
+            </p>
+
+            {% if item.reviewed_at %}
+                <p>审核时间：{{ item.reviewed_at|date:"Y-m-d H:i:s" }}</p>
+            {% endif %}
+
+            {% if item.review_notes %}
+                <p>审核意见：{{ item.review_notes }}</p>
+            {% endif %}
+
+            <p class="muted">
+                提交时间：{{ item.created_at|date:"Y-m-d H:i:s" }}
+            </p>
+        </div>
+    {% empty %}
+        <div class="card">
+            <p class="muted">目前还没有临时乘车变更申请。</p>
+        </div>
+    {% endfor %}
+</div>
+{% endblock %}

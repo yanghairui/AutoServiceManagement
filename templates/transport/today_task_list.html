@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;">
+        <div>    <h2>今日出车任务</h2></div>
+        <a href="{% url 'dashboard' %}" class="btn" style="background:#754c32;">返回工作台</a>
+    </div>
+    <p>计划出车日期：{{ today|date:"Y年m月d日" }}</p>
+
+    <div style="display:flex;flex-wrap:wrap;gap:10px;margin:20px 0;">
+        <a href="{% url 'transport:today_task_list' %}"
+           class="btn"
+           style="{% if current_status == 'all' %}background:#754c32;color:white;{% endif %}">
+            全部（{{ total_count }}）
+        </a>
+        {% for item in status_summary %}
+        <a href="{% url 'transport:today_task_list' %}?status={{ item.value }}"
+           class="btn"
+           style="{% if current_status == item.value %}background:#754c32;color:white;{% endif %}">
+            {{ item.label }}（{{ item.count }}）
+        </a>
+        {% endfor %}
+    </div>
+
+
+
+    <table>
+        <thead>
+            <tr>
+                <th>任务编号</th>
+                <th>计划出车时间</th>
+                <th>路线</th>
+                <th>司机</th>
+                <th>车辆</th>
+                <th>学生人数</th>
+                <th>任务状态</th>
+                <th>操作</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for task in tasks %}
+            <tr>
+                <td>{{ task.task_no }}</td>
+                <td>{{ task.scheduled_start|date:"Y-m-d H:i" }}</td>
+                <td>{{ task.route.name }}</td>
+                <td>{{ task.driver.name }}</td>
+                <td>{{ task.vehicle.plate_number }}</td>
+                <td>{{ task.student_count }}</td>
+                <td>
+                    {% if task.status == "pending" %}
+                    <span style="display:inline-block;padding:5px 12px;border-radius:14px;background:#fff1d6;color:#9a6700;font-weight:600;">待出车</span>
+                    {% elif task.status == "in_progress" %}
+                    <span style="display:inline-block;padding:5px 12px;border-radius:14px;background:#dceeff;color:#1769aa;font-weight:600;">执行中</span>
+                    {% elif task.status == "completed" %}
+                    <span style="display:inline-block;padding:5px 12px;border-radius:14px;background:#dff5e5;color:#237a3b;font-weight:600;">已完成</span>
+                    {% elif task.status == "cancelled" %}
+                    <span style="display:inline-block;padding:5px 12px;border-radius:14px;background:#eeeeee;color:#666;font-weight:600;">已取消</span>
+                    {% elif task.status == "abnormal" %}
+                    <span style="display:inline-block;padding:5px 12px;border-radius:14px;background:#ffe2e2;color:#b42318;font-weight:600;">异常结束</span>
+                    {% else %}
+                    {{ task.get_status_display }}
+                    {% endif %}
+                </td>
+                <td>
+                    <a href="{% url 'transport:task_detail' task.pk %}">查看详情</a>
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="8">今天暂无出车任务。</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

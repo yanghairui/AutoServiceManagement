@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+
+{% block title %}创建出车任务 - 汽车服务管理系统{% endblock %}
+
+{% block content %}
+
+<div class="card">
+    <h2>创建出车任务</h2>
+
+    <p class="muted">
+        请填写本次出车安排。系统将在提交时自动检查司机、车辆和路线状态，以及司机和车辆的时间冲突。
+    </p>
+
+    <form method="post">
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+            <div class="message">
+                {% for error in form.non_field_errors %}
+                    <p>{{ error }}</p>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        {% for field in form %}
+            <div class="form-group" {% if field.name == "schedule" %}id="schedule-group"{% endif %}>
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+
+                {% if field.errors %}
+                    <div class="form-errors">
+                        {% for error in field.errors %}
+                            <p>{{ error }}</p>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </div>
+        {% endfor %}
+
+        <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:20px;">
+            <button type="submit" class="btn">创建出车任务</button>
+            <a href="{% url 'dashboard' %}" class="btn btn-secondary" style="background:#754c32;">返回工作台</a>
+        </div>
+    </form>
+</div>
+
+<style>
+    .form-group {
+        margin-top: 18px;
+    }
+
+    .form-group label {
+        display: block;
+        font-weight: bold;
+        margin-bottom: 6px;
+    }
+
+    .form-group .form-input {
+        margin: 0;
+    }
+
+    .form-errors {
+        color: #c0392b;
+        font-size: 14px;
+    }
+
+    .btn-secondary {
+        background: #68778b;
+    }
+</style>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const directionSelect = document.getElementById("id_direction");
+    const scheduleSelect = document.getElementById("id_schedule");
+    const scheduleGroup = document.getElementById("schedule-group");
+
+    if (!directionSelect || !scheduleSelect || !scheduleGroup) {
+        console.error("没有找到方向或班次选择控件。");
+        return;
+    }
+
+    // 保存页面初始加载的全部班次
+    const allSchedules = Array.from(scheduleSelect.options)
+        .filter(option => option.value !== "")
+        .map(option => ({
+            value: option.value,
+            text: option.textContent,
+            direction: option.getAttribute("data-direction")
+        }));
+
+    function updateSchedules() {
+        const direction = directionSelect.value;
+        const oldValue = scheduleSelect.value;
+
+        // 临时任务不使用固定班次
+        if (direction === "temporary") {
+            scheduleGroup.style.display = "none";
+            scheduleSelect.value = "";
+            return;
+        }
+
+        scheduleGroup.style.display = "";
+
+        // 只保留当前方向对应的班次
+        const available = allSchedules.filter(
+            item => item.direction === direction
+        );
+
+        scheduleSelect.innerHTML = "";
+
+        const placeholder = document.createElement("option");
+        placeholder.value = "";
+        placeholder.textContent = "请选择乘车班次";
+        scheduleSelect.appendChild(placeholder);
+
+        available.forEach(item => {
+            const option = document.createElement("option");
+            option.value = item.value;
+            option.textContent = item.text;
+            option.setAttribute("data-direction", item.direction);
+            scheduleSelect.appendChild(option);
+        });
+
+        // 保留当前方向下有效的原选择
+        if (available.some(item => item.value === oldValue)) {
+            scheduleSelect.value = oldValue;
+        }
+    }
+
+    directionSelect.addEventListener("change", updateSchedules);
+
+    // 页面加载时立即执行一次
+    updateSchedules();
+});
+</script>
+
+{% endblock %}

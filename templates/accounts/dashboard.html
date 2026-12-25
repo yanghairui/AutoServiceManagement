@@ -1,0 +1,207 @@
+{% extends "base.html" %}
+
+{% block title %}工作台 - 汽车服务管理系统{% endblock %}
+
+{% block content %}
+
+<div class="card">
+    <h2>{{ dashboard.title }}</h2>
+
+    <p class="muted">
+        当前用户：{{ request.user.username }}
+        ｜角色：{{ role_label }}
+    </p>
+
+    <p>{{ dashboard.description }}</p>
+
+    {% if request.user.role == "dispatcher" or request.user.role == "admin" %}
+        <a href="{% url 'transport:create_task' %}" class="btn">
+            创建出车任务
+        </a>
+
+        <a href="{% url 'transport:task_list' %}" class="btn">
+            出车任务列表
+        </a>
+
+        <a href="{% url 'transport:arrangement_list' %}" class="btn">
+            学生固定乘车安排
+        </a>
+
+        <a href="{% url 'transport:change_request_review_list' %}" class="btn">
+            临时乘车变更审核
+        </a>
+
+        <a href="{% url 'transport:incident_list' %}" class="btn">
+            车辆及出车异常处理
+        </a>
+    {% endif %}
+
+    {% if request.user.role == "admin" %}
+        <a href="{% url 'system_manage:backup_management' %}" class="btn">
+            数据备份与恢复
+        </a>
+
+        <a href="{% url 'system_manage:operation_log_list' %}" class="btn">
+            管理员操作日志
+        </a>
+
+        <a href="{% url 'system_manage:demo_data_initialize' %}" class="btn">
+            演示数据初始化
+        </a>
+
+        <a href="{% url 'system_manage:demo_data_cleanup_preview' %}" class="btn">
+            演示数据清理
+        </a>
+    {% endif %}
+
+    {% if request.user.role == "parent" %}
+        <a href="{% url 'transport:parent_arrangement_list' %}" class="btn">
+            孩子固定乘车安排
+        </a>
+
+        <a href="{% url 'transport:parent_change_request_list' %}" class="btn">
+            临时乘车变更申请
+        </a>
+
+        <a href="{% url 'notifications:list' %}" class="btn">
+            乘车通知（未读：{{ unread_notification_count }}）
+        </a>
+    {% endif %}
+
+    {% if request.user.role == "driver" %}
+        <a href="{% url 'transport:driver_task_list' %}" class="btn">
+            我的出车任务
+        </a>
+    {% endif %}
+</div>
+
+
+{% if request.user.role == "dispatcher" %}
+<style>
+    .dispatcher-module-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 18px;
+        margin-top: 26px;
+    }
+
+    .dispatcher-module-card {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        min-height: 155px;
+        padding: 22px;
+        background: #fff;
+        border: 1px solid #e8edf3;
+        border-radius: 10px;
+        color: #273449;
+        text-decoration: none;
+        transition: transform .18s ease, box-shadow .18s ease;
+    }
+
+    .dispatcher-module-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 7px 22px rgba(35, 57, 83, .09);
+        color: #315f91;
+    }
+
+    .dispatcher-module-card h3 {
+        margin: 0 0 12px;
+        font-size: 18px;
+    }
+
+    .dispatcher-module-card p {
+        margin: 0;
+        color: #788494;
+        line-height: 1.8;
+        font-size: 14px;
+    }
+
+    .dispatcher-module-card span {
+        margin-top: 18px;
+        color: #315f91;
+        font-size: 14px;
+        font-weight: 600;
+    }
+
+    .dispatcher-section-title {
+        margin: 28px 0 0;
+        font-size: 20px;
+    }
+
+    @media (max-width: 850px) {
+        .dispatcher-module-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @media (max-width: 560px) {
+        .dispatcher-module-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+
+<h3 class="dispatcher-section-title">调度业务中心</h3>
+
+<div class="dispatcher-module-grid">
+    <a class="dispatcher-module-card"
+       href="{% url 'transport:today_task_list' %}">
+        <div>
+            <h3>今日出车任务</h3>
+            <p>进入出车任务列表，查看任务信息、司机、车辆及执行情况。</p>
+        </div>
+        <span>查看出车任务 →</span>
+    </a>
+
+    <a class="dispatcher-module-card"
+       href="{% url 'transport:pending_arrangement_task_list' %}">
+        <div>
+            <h3>待安排出车任务</h3>
+            <p>进入出车任务列表，查看任务并进行学生乘车安排。</p>
+        </div>
+        <span>进入任务列表 →</span>
+    </a>
+
+    <a class="dispatcher-module-card"
+       href="{% url 'transport:incident_list' %}">
+        <div>
+            <h3>车辆异常处理</h3>
+            <p>查看司机上报的车辆异常，跟进处理状态并登记处理结果。</p>
+        </div>
+        <span>处理车辆异常 →</span>
+    </a>
+
+    <a class="dispatcher-module-card"
+       href="{% url 'transport:arrangement_list' %}">
+        <div>
+            <h3>学生乘车安排</h3>
+            <p>查看和管理学生的固定乘车安排。</p>
+        </div>
+        <span>管理乘车安排 →</span>
+    </a>
+
+    <a class="dispatcher-module-card"
+       href="{% url 'notifications:list' %}">
+        <div>
+            <h3>通知与公告</h3>
+            <p>进入通知页面，查看系统中已有的通知信息。</p>
+        </div>
+        <span>查看通知 →</span>
+    </a>
+</div>
+
+{% else %}
+<div class="feature-grid">
+    {% for feature in dashboard.features %}
+        <div class="feature">
+            <h3>{{ feature }}</h3>
+            <p class="muted">该业务模块将在后续开发阶段开放。</p>
+        </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+{% endblock %}
+
+

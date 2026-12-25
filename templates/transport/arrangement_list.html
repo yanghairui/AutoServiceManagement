@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block title %}学生固定乘车安排 - 汽车服务管理系统{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap;">
+        <h2 style="margin:0;">学生固定乘车安排</h2>
+        <a href="{% url 'dashboard' %}" class="btn" style="background:#754c32;white-space:nowrap;">返回工作台</a>
+    </div>
+    <p class="muted">管理学生每周固定的上学和放学乘车路线、站点及车辆。</p>
+
+    <form method="get">
+        <input
+            class="form-input"
+            type="text"
+            name="q"
+            value="{{ keyword }}"
+            placeholder="搜索学生姓名、学生编号或路线名称"
+        >
+        <button class="btn" type="submit">搜索</button>
+        <a class="btn" href="{% url 'transport:arrangement_list' %}">重置</a>
+        <a class="btn" href="{% url 'transport:arrangement_create' %}">新增乘车安排</a>
+    </form>
+</div>
+
+<div class="card" style="margin-top:20px;overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;min-width:1050px;">
+        <thead>
+            <tr>
+                <th>学生</th>
+                <th>乘车方向</th>
+                <th>班次时间</th>
+                <th>星期</th>
+                <th>路线</th>
+                <th>上车站点</th>
+                <th>下车站点</th>
+                <th>优先车辆</th>
+                <th>生效日期</th>
+                <th>结束日期</th>
+                <th>状态</th>
+                <th>操作</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in arrangements %}
+            <tr>
+                <td>
+                    {{ item.student.name }}<br>
+                    <small>{{ item.student.student_no }}</small>
+                </td>
+                <td>{{ item.get_direction_display }}</td>
+                <td>{{ item.schedule|default:"未设置" }}</td>
+                <td>{{ item.get_weekday_display }}</td>
+                <td>{{ item.route.name }}</td>
+                <td>{{ item.pickup_stop.name }}</td>
+                <td>{{ item.dropoff_stop.name }}</td>
+                <td>{{ item.preferred_vehicle|default:"未指定" }}</td>
+                <td>{{ item.effective_from|date:"Y-m-d" }}</td>
+                <td>{{ item.effective_to|date:"Y-m-d"|default:"长期" }}</td>
+                <td>{{ item.get_status_display }}</td>
+                <td>
+                    <a class="btn"
+                       href="{% url 'transport:arrangement_edit' item.pk %}">
+                        编辑
+                    </a>
+
+                    {% if item.status == "active" %}
+                    <form method="post"
+                          action="{% url 'transport:arrangement_deactivate' item.pk %}"
+                          style="display:inline;"
+                          onsubmit="return confirm('确定停用这条学生乘车安排吗？停用后记录仍会保留。');">
+                        {% csrf_token %}
+                        <button class="btn" type="submit">停用</button>
+                    </form>
+                    {% else %}
+                    <span class="muted">已停用</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="12" style="text-align:center;padding:30px;">
+                    暂无学生固定乘车安排
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

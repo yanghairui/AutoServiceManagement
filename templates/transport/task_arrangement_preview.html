@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap;margin-bottom:20px;">
+        <h2 style="margin:0;">长期乘车安排匹配预览</h2>
+        <a href="{% url 'dashboard' %}" class="btn" style="background:#754c32;white-space:nowrap;">返回工作台</a>
+    </div>
+
+    <p>
+        <a href="{% url 'transport:task_list' %}">返回任务列表</a>
+    </p>
+
+    <h3>任务信息</h3>
+
+    <p>任务编号：{{ task.task_no }}</p>
+    <p>出车日期：{{ task.scheduled_start|date:"Y-m-d H:i" }}</p>
+    <p>任务方向：{{ task.get_direction_display }}</p>
+    <p>路线：{{ task.route.name }}</p>
+    <p>司机：{{ task.driver.name }}</p>
+    <p>车辆：{{ task.vehicle.plate_number }}</p>
+    <p>车辆核载：{{ task.vehicle.capacity }} 人</p>
+
+    {% if error %}
+        <p style="color: #b42318;">{{ error }}</p>
+    {% else %}
+
+        <hr>
+
+        <h3>匹配结果</h3>
+
+        <p>出车星期：{{ result.weekday_label }}</p>
+        <p>已经在任务中的学生：{{ result.existing_student_count }} 人</p>
+        <p>本次匹配候选学生：{{ result.candidate_count }} 人</p>
+        <p><strong>匹配后任务总人数：{{ result.total_student_count }} 人</strong></p>
+        <p>车辆核定载客量：{{ result.capacity }} 人</p>
+        <p>剩余座位数：{{ result.remaining_seats }} 个</p>
+
+        <h3>候选学生名单</h3>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>学号</th>
+                    <th>学生姓名</th>
+                    <th>上车站点</th>
+                    <th>下车站点</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for item in result.candidates %}
+                <tr>
+                    <td>{{ item.student.student_no }}</td>
+                    <td>{{ item.student.name }}</td>
+                    <td>{{ item.arrangement.pickup_stop.name }}</td>
+                    <td>{{ item.arrangement.dropoff_stop.name }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4">没有匹配到符合条件的学生。</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <hr>
+
+        <h3>车辆载客量检查</h3>
+
+        {% if result.capacity_ok %}
+            <p style="color: #16803c;">
+                总人数未超过车辆核定载客量，可以确认加入。
+            </p>
+        {% else %}
+            <p style="color: #b42318;">
+                匹配后总人数超过车辆核定载客量，不能确认加入。
+            </p>
+        {% endif %}
+
+        <hr>
+
+        <h3>未匹配学生及原因</h3>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>学生姓名</th>
+                    <th>学号</th>
+                    <th>未匹配原因</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for item in result.skipped %}
+                <tr>
+                    <td>{{ item.student.name }}</td>
+                    <td>{{ item.student.student_no }}</td>
+                    <td>{{ item.reason }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="3">没有被排除的学生。</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        {% if result.candidate_count > 0 and result.capacity_ok and task.status == "pending" %}
+            <form method="post" action="{% url 'transport:confirm_task_arrangement' task.pk %}">
+                {% csrf_token %}
+                <button type="submit"
+                        onclick="return confirm('确认将候选学生加入任务吗？系统将再次检查总人数和车辆核定载客量。');">
+                    确认加入正式任务名单
+                </button>
+            </form>
+        {% elif result.candidate_count > 0 and not result.capacity_ok %}
+            <p style="color: #b42318;">
+                存在超载，暂不能确认加入。
+            </p>
+        {% endif %}
+        <p style="color: #805b32;">
+            当前页面仅用于预览，不会修改正式任务学生名单。
+        </p>
+
+    {% endif %}
+</div>
+{% endblock %}
+
+

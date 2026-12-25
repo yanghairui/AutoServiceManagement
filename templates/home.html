@@ -1,0 +1,52 @@
+﻿{% extends "base.html" %}
+
+{% block title %}首页 - 汽车服务管理系统{% endblock %}
+
+{% block content %}
+
+<div style="max-width:850px;margin:65px auto;text-align:center;">
+
+    <div class="card" style="padding:55px 30px;">
+
+        <div style="font-size:48px;margin-bottom:15px;">
+            🚍
+        </div>
+
+        <h1 style="font-size:30px;color:#233b5d;margin-bottom:15px;">
+            汽车服务管理系统
+        </h1>
+
+        <p class="muted" style="font-size:16px;margin-bottom:35px;">
+            安全、高效、规范的日常运营管理平台
+        </p>
+
+        <div style="display:flex;justify-content:center;gap:15px;flex-wrap:wrap;">
+
+            <a href="{% url 'login' %}" class="btn"
+               style="min-width:160px;padding:14px 25px;">
+                用户登录
+            </a>
+
+            <a href="{% url 'admin:index' %}" class="btn"
+               style="min-width:160px;padding:14px 25px;background:#52677f;">
+                管理员登录
+            </a>
+
+        </div>
+
+        {% if request.user.is_authenticated %}
+            <p class="muted" style="margin-top:25px;">
+                当前已登录：{{ request.user.username }}
+                <a href="{% url 'dashboard' %}">进入工作台</a>
+            </p>
+        {% endif %}
+
+    </div>
+
+    <p class="muted" style="margin-top:25px;font-size:13px;">
+        汽车服务管理系统 · 运营管理平台
+    </p>
+
+</div>
+
+{% endblock %}

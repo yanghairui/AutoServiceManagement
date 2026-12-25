@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block title %}演示数据初始化 - 汽车服务管理系统{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h2>演示数据初始化</h2>
+    <p class="muted">
+        本功能用于学校课程设计和项目演示。演示数据为模拟数据，不用于真实校车运营。
+    </p>
+
+    <h3>目标数据规模</h3>
+    <ul>
+        {% for key, value in targets.items %}
+            <li>{{ key }}：{{ value }}</li>
+        {% endfor %}
+    </ul>
+
+    <h3>初始化方式</h3>
+    <form method="post">
+        {% csrf_token %}
+
+        <p>
+            <label>
+                <input type="radio" name="mode" value="blank" checked>
+                空白初始化说明
+            </label>
+        </p>
+        <p class="muted">
+            数据库基础结构由 Django migrations 管理。此选项不会创建模拟业务数据，
+            也不会删除或重置现有数据。
+        </p>
+
+        <p>
+            <label>
+                <input type="radio" name="mode" value="demo">
+                演示数据初始化
+            </label>
+        </p>
+        <p class="muted">
+            正式执行前会自动备份数据库。初始化过程发生错误时，业务数据事务会回滚。
+            已有业务数据不会被主动清空。
+        </p>
+
+        <label for="confirmation">演示初始化确认文字</label>
+        <input
+            type="text"
+            id="confirmation"
+            name="confirmation"
+            placeholder="输入 INITIALIZE DEMO DATA"
+            style="width: 100%; max-width: 420px; padding: 10px; margin: 8px 0 16px;"
+        >
+
+        <div>
+            <button type="submit" class="btn">提交初始化请求</button>
+            <a href="{% url 'accounts:dashboard' %}" class="btn" style="background:#754c32;">返回工作台</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

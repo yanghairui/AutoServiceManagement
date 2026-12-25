@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+    <h2>出车任务详情</h2>
+
+    <div style="display:flex; flex-wrap:wrap; gap:10px; margin:18px 0 24px;">
+        <a href="{% url 'dashboard' %}" class="btn" style="background:#754c32;">返回工作台</a>
+        <a href="{% url 'transport:task_list' %}" class="btn">返回任务列表</a>
+        <a href="{% url 'transport:create_task' %}" class="btn">创建出车任务</a>
+    </div>
+
+    <h3>任务基本信息</h3>
+    <table>
+        
+<tr>
+    <th>实际出车时间</th>
+    <td>{{ task.actual_start|date:"Y-m-d H:i"|default:"-" }}</td>
+</tr>
+<tr>
+    <th>实际返回时间</th>
+    <td>{{ task.actual_end|date:"Y-m-d H:i"|default:"-" }}</td>
+</tr>
+<tr>
+    <th>任务创建人</th>
+    <td>{{ task.created_by.username|default:"-" }}</td>
+</tr>
+<tr><th>任务编号</th><td>{{ task.task_no }}</td></tr>
+        <tr><th>出车时间</th><td>{{ task.scheduled_start|date:"Y-m-d H:i" }}</td></tr>
+        <tr><th>结束时间</th><td>{{ task.scheduled_end|date:"Y-m-d H:i" }}</td></tr>
+        <tr><th>任务方向</th><td>{{ task.get_direction_display }}</td></tr>
+        <tr><th>任务状态</th><td>{{ task.get_status_display }}</td></tr>
+        <tr><th>班次</th><td>{{ task.schedule|default:"临时任务" }}</td></tr>
+        <tr><th>路线</th><td>{{ task.route.name }}</td></tr>
+        <tr><th>司机</th><td>{{ task.driver.name }}</td></tr>
+        <tr><th>车辆</th><td>{{ task.vehicle.plate_number }}</td></tr>
+        <tr><th>学生人数</th><td>{{ task.student_count }}</td></tr>
+        <tr><th>备注</th><td>{{ task.notes|default:"无" }}</td></tr>
+    </table>
+
+    <h3>任务路线站点</h3>
+    <p>路线编号：{{ route_snapshot.route_code|default:"暂无" }}</p>
+    <p>路线名称：{{ route_snapshot.name|default:task.route.name }}</p>
+    <p>行驶起点：{{ route_snapshot.start_stop|default:"暂无" }}</p>
+    <p>行驶终点：{{ route_snapshot.end_stop|default:"暂无" }}</p>
+    <p>预计行驶时间：{{ route_snapshot.estimated_minutes|default:"暂无" }} 分钟</p>
+
+    <table>
+        <thead>
+            <tr>
+                <th>顺序</th>
+                <th>站点名称</th>
+                <th>站点地址</th>
+                <th>预计到站分钟</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for stop in route_stops %}
+            <tr>
+                <td>{{ stop.sequence }}</td>
+                <td>{{ stop.name }}</td>
+                <td>{{ stop.address|default:"暂无" }}</td>
+                <td>{{ stop.estimated_arrival_minutes|default:"未设置" }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4">暂无路线快照站点数据。</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <h3>学生乘车名单</h3>
+    <table class="task-detail-students" style="width:100%; table-layout:fixed; border-collapse:collapse;">
+        <colgroup>
+            <col style="width:13%;">
+            <col style="width:7%;">
+            <col style="width:10%;">
+            <col style="width:10%;">
+            <col style="width:7%;">
+            <col style="width:11%;">
+            <col style="width:7%;">
+            <col style="width:11%;">
+            <col style="width:24%;">
+        </colgroup>
+        <thead>
+            <tr>
+                <th>学号</th>
+                <th>学生姓名</th>
+                <th>上车站点</th>
+                <th>下车站点</th>
+                <th>上车状态</th>
+                <th>实际上车时间</th>
+                <th>下车状态</th>
+                <th>实际下车时间</th>
+                <th>上下车操作历史</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in task_students %}
+            <tr>
+                <td>{{ item.student.student_no }}</td>
+                <td>{{ item.student.name }}</td>
+                <td>{{ item.pickup_stop.name }}</td>
+                <td>{{ item.dropoff_stop.name }}</td>
+                <td>{{ item.get_boarding_status_display }}</td>
+                <td>{{ item.boarded_at|date:"Y-m-d H:i"|default:"暂无" }}</td>
+                <td>{{ item.get_alighting_status_display }}</td>
+                <td>{{ item.alighted_at|date:"Y-m-d H:i"|default:"暂无" }}</td>
+                <td style="white-space:normal; overflow-wrap:anywhere; word-break:break-word;">
+                    {% for event in item.events.all %}
+                        <p style="margin:4px 0; white-space:normal; overflow-wrap:anywhere; word-break:break-word;">
+                            {{ event.get_action_display }}
+                            ｜{{ event.stop.name }}
+                            ｜{{ event.occurred_at|date:"Y-m-d H:i" }}
+                            {% if event.operator %}
+                                ｜{{ event.operator.username }}
+                            {% else %}
+                                ｜操作人已删除
+                            {% endif %}
+                            {% if event.notes %}
+                                ｜{{ event.notes }}
+                            {% endif %}
+                        </p>
+                    {% empty %}
+                        暂无登记
+                    {% endfor %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="9">该任务暂未安排学生。</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

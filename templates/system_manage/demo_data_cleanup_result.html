@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block title %}演示数据清理结果{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h2>演示数据清理完成</h2>
+
+    <p style="color:#166534;font-weight:bold;">
+        数据库清理事务已成功提交。
+    </p>
+
+    <h3>清理统计</h3>
+    <p>业务记录删除：<strong>{{ deleted_records }}</strong> 条</p>
+    <p>普通业务账号删除：<strong>{{ result.deleted_user_count }}</strong> 个</p>
+
+    <h3>各类业务记录</h3>
+    <table style="width:100%;border-collapse:collapse;">
+        <thead>
+            <tr style="background:#f4f6f9;">
+                <th style="text-align:left;padding:10px;">数据类别</th>
+                <th style="text-align:right;padding:10px;">删除数量</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in result.deletion_summary %}
+            <tr style="border-bottom:1px solid #e8edf3;">
+                <td style="padding:10px;">{{ item.name }}</td>
+                <td style="padding:10px;text-align:right;">{{ item.count }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <h3 style="margin-top:24px;">安全备份</h3>
+    <p>{{ result.backup_path.name }}</p>
+
+    <h3>保留的管理账号</h3>
+    <ul>
+        {% for user in result.protected_users %}
+        <li>{{ user.username }}（{{ user.role }}）</li>
+        {% endfor %}
+    </ul>
+
+    <p style="margin-top:24px;">
+        <a href="{% url 'dashboard' %}" class="btn">返回管理工作台</a>
+    </p>
+</div>
+{% endblock %}

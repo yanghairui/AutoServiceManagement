@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+
+{% block title %}业务数据清理预览{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h2>业务数据清理预览</h2>
+
+    <p class="muted">
+        本页面仅用于查看预计清理的数据范围，不会修改或删除任何数据。
+    </p>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:15px;margin:22px 0;">
+        <div style="background:#f4f7fb;padding:18px;border-radius:8px;">
+            <div class="muted">预计清理业务记录</div>
+            <div style="font-size:28px;font-weight:bold;margin-top:8px;">
+                {{ preview.total_business_records }}
+            </div>
+        </div>
+
+        <div style="background:#f4f7fb;padding:18px;border-radius:8px;">
+            <div class="muted">待清理普通账号</div>
+            <div style="font-size:28px;font-weight:bold;margin-top:8px;">
+                {{ preview.business_users|length }}
+            </div>
+        </div>
+
+        <div style="background:#f4f7fb;padding:18px;border-radius:8px;">
+            <div class="muted">必须保留的管理账号</div>
+            <div style="font-size:28px;font-weight:bold;margin-top:8px;">
+                {{ preview.protected_users|length }}
+            </div>
+        </div>
+    </div>
+
+    <h3>一、业务数据清理范围</h3>
+
+    <div style="overflow-x:auto;">
+        <table style="width:100%;border-collapse:collapse;">
+            <thead>
+                <tr style="background:#f4f6f9;">
+                    <th style="text-align:left;padding:10px;">数据类别</th>
+                    <th style="text-align:left;padding:10px;">数据模型</th>
+                    <th style="text-align:right;padding:10px;">当前记录数</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in preview.business_data %}
+                <tr style="border-bottom:1px solid #e8edf3;">
+                    <td style="padding:10px;">{{ item.name }}</td>
+                    <td style="padding:10px;">{{ item.model }}</td>
+                    <td style="padding:10px;text-align:right;">{{ item.count }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr style="font-weight:bold;background:#f4f6f9;">
+                    <td colspan="2" style="padding:10px;">合计</td>
+                    <td style="padding:10px;text-align:right;">
+                        {{ preview.total_business_records }}
+                    </td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+
+    <h3 style="margin-top:28px;">二、普通业务账号（预计清理）</h3>
+
+    <div style="overflow-x:auto;">
+        <table style="width:100%;border-collapse:collapse;">
+            <thead>
+                <tr style="background:#f4f6f9;">
+                    <th style="text-align:left;padding:10px;">用户名</th>
+                    <th style="text-align:left;padding:10px;">角色</th>
+                    <th style="text-align:left;padding:10px;">账号状态</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for user in preview.business_users %}
+                <tr style="border-bottom:1px solid #e8edf3;">
+                    <td style="padding:10px;">{{ user.username }}</td>
+                    <td style="padding:10px;">{{ user.role }}</td>
+                    <td style="padding:10px;">
+                        {% if user.is_active %}启用{% else %}停用{% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="3" style="padding:12px;">没有待清理的普通业务账号。</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <h3 style="margin-top:28px;">三、必须保留的管理账号</h3>
+
+    <div style="overflow-x:auto;">
+        <table style="width:100%;border-collapse:collapse;">
+            <thead>
+                <tr style="background:#f4f6f9;">
+                    <th style="text-align:left;padding:10px;">用户名</th>
+                    <th style="text-align:left;padding:10px;">角色</th>
+                    <th style="text-align:left;padding:10px;">超级管理员</th>
+                    <th style="text-align:left;padding:10px;">Staff权限</th>
+                    <th style="text-align:left;padding:10px;">账号状态</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for user in preview.protected_users %}
+                <tr style="border-bottom:1px solid #e8edf3;">
+                    <td style="padding:10px;">{{ user.username }}</td>
+                    <td style="padding:10px;">{{ user.role }}</td>
+                    <td style="padding:10px;">{{ user.is_superuser|yesno:"是,否" }}</td>
+                    <td style="padding:10px;">{{ user.is_staff|yesno:"是,否" }}</td>
+                    <td style="padding:10px;">{{ user.is_active|yesno:"启用,停用" }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <h3 style="margin-top:28px;">四、其他角色账号</h3>
+    {% if preview.other_users %}
+        <p style="color:#b45309;">
+            发现清理范围之外的账号。正式清理前必须先人工核对。
+        </p>
+        {% for user in preview.other_users %}
+            <p>{{ user.username }}（{{ user.role }}）</p>
+        {% endfor %}
+    {% else %}
+        <p>没有发现其他角色账号。</p>
+    {% endif %}
+
+    <h3 style="margin-top:28px;">五、不在本次清理范围内的数据</h3>
+    <ul>
+        <li>管理员账号和调度员账号。</li>
+        <li>管理员操作日志。</li>
+        <li>数据库表结构和 Django 迁移记录。</li>
+        <li>项目源代码、媒体文件及数据库备份文件。</li>
+    </ul>
+
+    <div style="margin-top:24px;padding:16px;background:#fff8e8;border:1px solid #f1dfb7;border-radius:8px;">
+        <strong>注意：</strong>
+        当前页面仅展示数据，不提供删除操作。正式清理仍需先创建并验证数据库备份，再经过明确确认。
+    </div>
+
+    <div style="margin-top:24px;display:flex;gap:12px;flex-wrap:wrap;">
+        <a href="{% url 'system_manage:demo_data_cleanup_confirm' %}" class="btn">
+            进入二次确认
+        </a>
+        <a href="{% url 'system_manage:backup_management' %}" class="btn">
+            前往数据库备份
+        </a>
+        <a href="{% url 'dashboard' %}" class="btn">
+            返回管理工作台
+        </a>
+    </div>
+</div>
+{% endblock %}

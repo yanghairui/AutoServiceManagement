@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+
+{% block title %}孩子历史乘车记录{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap;">
+        <div>
+            <h2>孩子历史乘车记录</h2>
+            <p class="muted">
+                查看孩子已结束的乘车任务、上下车结果和操作记录。
+            </p>
+        </div>
+        <div>
+            <a href="{% url 'transport:parent_arrangement_list' %}" class="btn" style="background:#754c32;">
+                固定乘车安排
+            </a>
+            <a href="{% url 'dashboard' %}" class="btn">
+                返回工作台
+            </a>
+        </div>
+    </div>
+</div>
+
+{% for item in records %}
+<div class="card" style="margin-top:15px;">
+    <h3>
+        {{ item.student.name }}
+        （{{ item.student.student_no }}）
+    </h3>
+
+    <p>
+        <strong>乘车日期：</strong>
+        {{ item.task.scheduled_start|date:"Y-m-d" }}
+    </p>
+
+    <p>
+        <strong>乘车方向：</strong>
+        {{ item.task.get_direction_display }}
+    </p>
+
+    <p>
+        <strong>任务编号：</strong>
+        {{ item.task.task_no }}
+    </p>
+
+    <p>
+        <strong>任务状态：</strong>
+        {{ item.task.get_status_display }}
+    </p>
+
+    <p>
+        <strong>乘车路线：</strong>
+        {{ item.task.route.name }}
+    </p>
+
+    <p>
+        <strong>上车站点：</strong>
+        {{ item.pickup_stop.name }}
+    </p>
+
+    <p>
+        <strong>上车结果：</strong>
+        {{ item.get_boarding_status_display }}
+    </p>
+
+    {% if item.boarded_at %}
+    <p>
+        <strong>实际上车时间：</strong>
+        {{ item.boarded_at|date:"Y-m-d H:i:s" }}
+    </p>
+    {% endif %}
+
+    <p>
+        <strong>下车站点：</strong>
+        {{ item.dropoff_stop.name }}
+    </p>
+
+    <p>
+        <strong>下车结果：</strong>
+        {{ item.get_alighting_status_display }}
+    </p>
+
+    {% if item.alighted_at %}
+    <p>
+        <strong>实际下车时间：</strong>
+        {{ item.alighted_at|date:"Y-m-d H:i:s" }}
+    </p>
+    {% endif %}
+
+    {% if item.notes %}
+    <p>
+        <strong>任务学生备注：</strong>
+        {{ item.notes }}
+    </p>
+    {% endif %}
+
+    <hr>
+
+    <h4>上下车操作记录</h4>
+
+    {% for event in item.events.all %}
+    <div style="padding:10px 0;border-bottom:1px solid #eee;">
+        <p>
+            <strong>{{ event.get_action_display }}</strong>
+            ｜{{ event.occurred_at|date:"Y-m-d H:i:s" }}
+        </p>
+        <p>操作站点：{{ event.stop.name }}</p>
+        {% if event.notes %}
+        <p>情况说明：{{ event.notes }}</p>
+        {% endif %}
+    </div>
+    {% empty %}
+    <p class="muted">暂无详细上下车操作记录。</p>
+    {% endfor %}
+</div>
+{% empty %}
+<div class="card" style="margin-top:15px;">
+    <p class="muted">
+        暂无历史乘车记录。孩子完成乘车任务后，记录将在这里显示。
+    </p>
+</div>
+{% endfor %}
+
+{% if page_obj.paginator.num_pages > 1 %}
+<div class="card" style="margin-top:15px;text-align:center;">
+    {% if page_obj.has_previous %}
+        <a class="btn" href="?page={{ page_obj.previous_page_number }}">上一页</a>
+    {% endif %}
+
+    <span style="margin:0 12px;">
+        第 {{ page_obj.number }} / {{ page_obj.paginator.num_pages }} 页
+    </span>
+
+    {% if page_obj.has_next %}
+        <a class="btn" href="?page={{ page_obj.next_page_number }}">下一页</a>
+    {% endif %}
+</div>
+{% endif %}
+{% endblock %}

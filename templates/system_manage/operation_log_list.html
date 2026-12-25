@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block title %}管理员操作日志{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h2>管理员操作日志</h2>
+
+    <p class="muted">
+        查看系统关键操作记录。日志仅供查询，不允许修改或删除。
+    </p>
+
+    <form method="get" style="display:flex;gap:10px;flex-wrap:wrap;margin:20px 0;">
+        <input
+            type="text"
+            name="username"
+            value="{{ username }}"
+            placeholder="操作人员账号"
+            class="form-input"
+            style="width:180px;margin:0;"
+        >
+
+        <select name="module" class="form-input" style="width:160px;margin:0;">
+            <option value="">全部模块</option>
+            {% for item in modules %}
+                <option value="{{ item }}" {% if selected_module == item %}selected{% endif %}>
+                    {{ item }}
+                </option>
+            {% endfor %}
+        </select>
+
+        <select name="action" class="form-input" style="width:150px;margin:0;">
+            <option value="">全部操作</option>
+            {% for value, label in action_choices %}
+                <option value="{{ value }}" {% if selected_action == value %}selected{% endif %}>
+                    {{ label }}
+                </option>
+            {% endfor %}
+        </select>
+
+        <select name="result" class="form-input" style="width:130px;margin:0;">
+            <option value="">全部结果</option>
+            {% for value, label in result_choices %}
+                <option value="{{ value }}" {% if selected_result == value %}selected{% endif %}>
+                    {{ label }}
+                </option>
+            {% endfor %}
+        </select>
+
+        <button type="submit" class="btn">查询</button>
+        <a href="{% url 'system_manage:operation_log_list' %}" class="btn" style="background:#754c32;">重置</a>
+    </form>
+
+    <div style="overflow-x:auto;">
+        <table style="width:100%;border-collapse:collapse;">
+            <thead>
+                <tr>
+                    <th style="padding:10px;text-align:left;">操作时间</th>
+                    <th style="padding:10px;text-align:left;">操作人员</th>
+                    <th style="padding:10px;text-align:left;">模块</th>
+                    <th style="padding:10px;text-align:left;">操作类型</th>
+                    <th style="padding:10px;text-align:left;">操作对象</th>
+                    <th style="padding:10px;text-align:left;">执行结果</th>
+                    <th style="padding:10px;text-align:left;">IP地址</th>
+                    <th style="padding:10px;text-align:left;">说明</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for log in page_obj %}
+                <tr>
+                    <td style="padding:10px;white-space:nowrap;">
+                        {{ log.created_at|date:"Y-m-d H:i:s" }}
+                    </td>
+                    <td style="padding:10px;">
+                        {% if log.actor %}{{ log.actor.username }}{% else %}未知用户{% endif %}
+                    </td>
+                    <td style="padding:10px;">{{ log.module }}</td>
+                    <td style="padding:10px;">{{ log.get_action_display }}</td>
+                    <td style="padding:10px;">{{ log.object_repr|default:"-" }}</td>
+                    <td style="padding:10px;">
+                        {{ log.get_result_display }}
+                    </td>
+                    <td style="padding:10px;">{{ log.ip_address|default:"-" }}</td>
+                    <td style="padding:10px;min-width:180px;">
+                        {{ log.description|default:"-" }}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="8" style="padding:25px;text-align:center;">
+                        暂无操作日志记录
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:20px;flex-wrap:wrap;gap:10px;">
+        <span class="muted">
+            共 {{ page_obj.paginator.count }} 条记录，
+            第 {{ page_obj.number }} / {{ page_obj.paginator.num_pages }} 页
+        </span>
+
+        <div>
+            {% if page_obj.has_previous %}
+                <a class="btn" href="?page=1&username={{ username|urlencode }}&module={{ selected_module|urlencode }}&action={{ selected_action|urlencode }}&result={{ selected_result|urlencode }}">首页</a>
+                <a class="btn" href="?page={{ page_obj.previous_page_number }}&username={{ username|urlencode }}&module={{ selected_module|urlencode }}&action={{ selected_action|urlencode }}&result={{ selected_result|urlencode }}">上一页</a>
+            {% endif %}
+
+            {% if page_obj.has_next %}
+                <a class="btn" href="?page={{ page_obj.next_page_number }}&username={{ username|urlencode }}&module={{ selected_module|urlencode }}&action={{ selected_action|urlencode }}&result={{ selected_result|urlencode }}">下一页</a>
+                <a class="btn" href="?page={{ page_obj.paginator.num_pages }}&username={{ username|urlencode }}&module={{ selected_module|urlencode }}&action={{ selected_action|urlencode }}&result={{ selected_result|urlencode }}">末页</a>
+            {% endif %}
+        </div>
+    </div>
+
+    <div style="margin-top:20px;">
+        <a href="{% url 'dashboard' %}" class="btn">返回工作台</a>
+    </div>
+</div>
+{% endblock %}

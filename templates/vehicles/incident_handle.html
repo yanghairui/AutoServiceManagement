@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}异常处理 - 汽车服务管理系统{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:20px;flex-wrap:wrap;">
+    <h2 style="margin:0;">异常处理记录</h2>
+    <a href="{% url 'dashboard' %}" class="btn" style="background:#754c32;white-space:nowrap;">返回工作台</a>
+</div>
+
+    <table style="width:100%;border-collapse:collapse;">
+        <tr><th>异常类型</th><td>{{ incident.get_incident_type_display }}</td></tr>
+        <tr><th>发生时间</th><td>{{ incident.occurred_at|date:"Y-m-d H:i:s" }}</td></tr>
+        <tr><th>车辆</th><td>{{ incident.vehicle.plate_number }}</td></tr>
+        <tr><th>关联任务</th><td>{{ incident.task.task_no|default:"无" }}</td></tr>
+        <tr><th>涉及学生</th><td>{{ incident.student.name|default:"未指定" }}</td></tr>
+        <tr><th>发生地点</th><td>{{ incident.location|default:"未填写" }}</td></tr>
+        <tr><th>异常描述</th><td>{{ incident.description|linebreaksbr }}</td></tr>
+        <tr><th>报告人</th><td>{{ incident.reporter.username|default:"未知" }}</td></tr>
+        <tr><th>当前状态</th><td>{{ incident.get_status_display }}</td></tr>
+    </table>
+
+    {% if locked %}
+        <h3 style="margin-top:25px;">最终处理结果</h3>
+        <p>{{ incident.handling_result|linebreaksbr }}</p>
+        <p class="muted">
+            处理人：{{ incident.handled_by.username|default:"未知" }}
+            ｜处理时间：{{ incident.handled_at|date:"Y-m-d H:i:s"|default:"未记录" }}
+        </p>
+        <p class="muted">该异常已经处理完成，记录已锁定。</p>
+    {% else %}
+        <h3 style="margin-top:25px;">登记处理意见</h3>
+
+        <form method="post">
+            {% csrf_token %}
+
+            {% for field in form %}
+                <div style="margin-top:18px;">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% for error in field.errors %}
+                        <p style="color:#c0392b;">{{ error }}</p>
+                    {% endfor %}
+                </div>
+            {% endfor %}
+
+            <div style="margin-top:22px;">
+                <button type="submit" class="btn">保存处理记录</button>
+            </div>
+        </form>
+    {% endif %}
+
+    <p style="margin-top:20px;">
+        <a href="{% url 'transport:incident_list' %}" class="btn"
+           style="background:#68778b;">返回异常列表</a>
+    </p>
+</div>
+{% endblock %}

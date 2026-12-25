@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+
+{% block title %}出车任务详情 - 汽车服务管理系统{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap;margin-bottom:20px;">
+        <h2 style="margin:0;">出车任务详情</h2>
+        <a href="{% url 'dashboard' %}" class="btn" style="background:#754c32;white-space:nowrap;">返回工作台</a>
+    </div>
+
+    <p>
+        <a href="{% url 'transport:driver_task_list' %}" class="btn">
+            返回我的任务
+        </a>
+    </p>
+
+    <h3>基本信息</h3>
+    <div style="overflow-x:auto;">
+        <table style="width:100%;border-collapse:collapse;">
+            <tr><th>任务编号</th><td>{{ task.task_no }}</td></tr>
+            <tr><th>任务方向</th><td>{{ task.get_direction_display }}</td></tr>
+            <tr><th>任务状态</th><td>{{ task.get_status_display }}</td></tr>
+            <tr><th>计划出车</th><td>{{ task.scheduled_start|date:"Y-m-d H:i" }}</td></tr>
+            <tr><th>预计结束</th><td>{{ task.scheduled_end|date:"Y-m-d H:i" }}</td></tr>
+            <tr><th>实际出车</th><td>{{ task.actual_start|date:"Y-m-d H:i"|default:"尚未登记" }}</td></tr>
+            <tr><th>实际返回</th><td>{{ task.actual_end|date:"Y-m-d H:i"|default:"尚未登记" }}</td></tr>
+            <tr><th>执行司机</th><td>{{ task.driver.name }}</td></tr>
+            <tr><th>执行车辆</th><td>{{ task.vehicle.plate_number }}（核载 {{ task.vehicle.capacity }} 人）</td></tr>
+            <tr><th>执行路线</th><td>{{ task.route.name }}</td></tr>
+            <tr><th>任务备注</th><td>{{ task.notes|default:"无" }}</td></tr>
+        </table>
+    </div>
+
+    <h3 style="margin-top:25px;">司机操作</h3>
+
+    {% if task.status == "pending" %}
+        <p>请在确认车辆及任务信息无误后登记出车。</p>
+        <form method="post" action="{% url 'transport:driver_start_task' task.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn"
+                    onclick="return confirm('确认现在开始执行此出车任务吗？');">
+                确认开始出车
+            </button>
+        </form>
+    {% elif task.status == "in_progress" %}
+        <p>任务正在执行中。请先完成所有学生的上下车登记，车辆返回后再结束任务。</p>
+        <form method="post" action="{% url 'transport:driver_finish_task' task.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn"
+                    onclick="return confirm('确认车辆已经返回并结束本次任务吗？');">
+                确认结束返程
+            </button>
+        </form>
+    {% elif task.status == "completed" %}
+        <p class="muted">本次任务已经完成，无需再次操作。</p>
+    {% elif task.status == "cancelled" %}
+        <p class="muted">本次任务已经取消，不能执行出车操作。</p>
+    {% else %}
+        <p class="muted">当前任务状态不支持普通出车或返程登记，请联系调度员处理。</p>
+    {% endif %}
+
+    {% if task.status == "in_progress" %}
+    <div style="margin:20px 0;padding:16px;border:1px solid #e3c58d;border-radius:8px;">
+        <strong>出车过程中遇到异常？</strong>
+        <p class="muted">请及时上报车辆、交通或学生乘车异常。</p>
+        <a href="{% url 'transport:driver_incident_create' task.pk %}"
+           class="btn" style="background:#b66a32;">
+            上报出车异常
+        </a>
+    </div>
+{% endif %}
+<h3 style="margin-top:30px;">路线站点及逐站上下车登记</h3>
+
+    {% if stop_actions %}
+        {% for entry in stop_actions %}
+            <div style="border:1px solid #ddd;border-radius:8px;padding:16px;margin:15px 0;">
+                <h4>
+                    第 {{ entry.stop.sequence }} 站：{{ entry.stop.name }}
+                </h4>
+                <p class="muted">
+                    {{ entry.stop.address|default:"暂无站点地址" }}
+                    {% if entry.stop.estimated_arrival_minutes != None %}
+                        · 预计到达第 {{ entry.stop.estimated_arrival_minutes }} 分钟
+                    {% endif %}
+                </p>
+
+                <h4>本站上车学生</h4>
+                {% for item in entry.pickup_records %}
+                    <div style="border-top:1px solid #eee;padding:12px 0;">
+                        <strong>{{ item.student.name }}</strong>
+                        <span>（{{ item.student.student_no }}）</span>
+                        <p>上车状态：{{ item.get_boarding_status_display }}</p>
+
+                        {% if task.status == "in_progress" and item.boarding_status == "pending" %}
+                            <div style="display:flex;flex-wrap:wrap;gap:12px;">
+                                <form method="post"
+                                      action="{% url 'transport:driver_student_boarding' task.pk item.pk %}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="stop_id" value="{{ entry.stop.stop_id }}">
+                                    <input type="hidden" name="action" value="boarded">
+                                    <button type="submit" class="btn">
+                                        确认已上车
+                                    </button>
+                                </form>
+
+                                <form method="post"
+                                      action="{% url 'transport:driver_student_boarding' task.pk item.pk %}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="stop_id" value="{{ entry.stop.stop_id }}">
+                                    <input type="hidden" name="action" value="not_boarded">
+                                    <input type="text" name="notes"
+                                           placeholder="请填写未乘车原因"
+                                           required>
+                                    <button type="submit" class="btn"
+                                            onclick="return confirm('确认登记该学生未乘车吗？');">
+                                        登记未乘车
+                                    </button>
+                                </form>
+                            </div>
+                        {% endif %}
+                    </div>
+                {% empty %}
+                    <p class="muted">本站没有安排学生上车。</p>
+                {% endfor %}
+
+                <h4 style="margin-top:20px;">本站下车学生</h4>
+                {% for item in entry.dropoff_records %}
+                    <div style="border-top:1px solid #eee;padding:12px 0;">
+                        <strong>{{ item.student.name }}</strong>
+                        <span>（{{ item.student.student_no }}）</span>
+                        <p>上车状态：{{ item.get_boarding_status_display }}</p>
+                        <p>下车状态：{{ item.get_alighting_status_display }}</p>
+
+                        {% if task.status == "in_progress" and item.boarding_status == "boarded" and item.alighting_status == "pending" %}
+                            <div style="display:flex;flex-wrap:wrap;gap:12px;">
+                                <form method="post"
+                                      action="{% url 'transport:driver_student_alighting' task.pk item.pk %}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="stop_id" value="{{ entry.stop.stop_id }}">
+                                    <input type="hidden" name="action" value="alighted">
+                                    <button type="submit" class="btn">
+                                        确认已下车
+                                    </button>
+                                </form>
+
+                                <form method="post"
+                                      action="{% url 'transport:driver_student_alighting' task.pk item.pk %}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="stop_id" value="{{ entry.stop.stop_id }}">
+                                    <input type="hidden" name="action" value="not_alighted">
+                                    <input type="text" name="notes"
+                                           placeholder="请填写未下车原因"
+                                           required>
+                                    <button type="submit" class="btn"
+                                            onclick="return confirm('确认登记该学生未下车吗？');">
+                                        登记未下车
+                                    </button>
+                                </form>
+                            </div>
+                        {% endif %}
+                    </div>
+                {% empty %}
+                    <p class="muted">本站没有安排学生下车。</p>
+                {% endfor %}
+            </div>
+        {% endfor %}
+    {% else %}
+        <p class="muted">当前任务没有可显示的路线站点快照。</p>
+    {% endif %}
+
+    <h3 style="margin-top:30px;">学生操作历史</h3>
+    {% for item in task_students %}
+        <div style="border-bottom:1px solid #eee;padding:12px 0;">
+            <strong>{{ item.student.name }}</strong>
+            <span>（{{ item.student.student_no }}）</span>
+
+            {% for event in item.events.all %}
+                <p style="margin:6px 0;">
+                    {{ event.occurred_at|date:"Y-m-d H:i:s" }}
+                    · {{ event.stop.name }}
+                    · {{ event.get_action_display }}
+                    {% if event.notes %}
+                        · 说明：{{ event.notes }}
+                    {% endif %}
+                </p>
+            {% empty %}
+                <p class="muted">暂无操作记录。</p>
+            {% endfor %}
+        </div>
+    {% empty %}
+        <p class="muted">当前任务还没有安排学生。</p>
+    {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+
+{% block title %}业务数据清理二次确认{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h2>业务数据清理二次确认</h2>
+
+    <p class="muted">
+        请再次核对清理范围。本页面只进行确认流程演示，不会删除或修改任何业务数据。
+    </p>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:15px;margin:22px 0;">
+        <div style="background:#f4f7fb;padding:18px;border-radius:8px;">
+            <div class="muted">预计清理业务记录</div>
+            <div style="font-size:28px;font-weight:bold;margin-top:8px;">
+                {{ preview.total_business_records }}
+            </div>
+        </div>
+
+        <div style="background:#f4f7fb;padding:18px;border-radius:8px;">
+            <div class="muted">待清理普通账号</div>
+            <div style="font-size:28px;font-weight:bold;margin-top:8px;">
+                {{ preview.business_users|length }}
+            </div>
+        </div>
+
+        <div style="background:#f4f7fb;padding:18px;border-radius:8px;">
+            <div class="muted">必须保留的管理账号</div>
+            <div style="font-size:28px;font-weight:bold;margin-top:8px;">
+                {{ preview.protected_users|length }}
+            </div>
+        </div>
+    </div>
+
+    <h3>一、预计清理的业务数据</h3>
+
+    <div style="overflow-x:auto;">
+        <table style="width:100%;border-collapse:collapse;">
+            <thead>
+                <tr style="background:#f4f6f9;">
+                    <th style="text-align:left;padding:10px;">数据类别</th>
+                    <th style="text-align:left;padding:10px;">数据模型</th>
+                    <th style="text-align:right;padding:10px;">记录数</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in preview.business_data %}
+                <tr style="border-bottom:1px solid #e8edf3;">
+                    <td style="padding:10px;">{{ item.name }}</td>
+                    <td style="padding:10px;">{{ item.model }}</td>
+                    <td style="padding:10px;text-align:right;">{{ item.count }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <h3 style="margin-top:26px;">二、账号处理范围</h3>
+
+    <p>预计清理普通业务账号：<strong>{{ preview.business_users|length }}</strong> 个。</p>
+
+    <ul>
+        {% for user in preview.business_users %}
+        <li>{{ user.username }}（{{ user.role }}）</li>
+        {% endfor %}
+    </ul>
+
+    <p>以下管理账号必须保留：</p>
+    <ul>
+        {% for user in preview.protected_users %}
+        <li>{{ user.username }}（{{ user.role }}）</li>
+        {% endfor %}
+    </ul>
+
+    {% if preview.other_users %}
+    <div style="margin-top:18px;padding:14px;background:#fff1f0;border:1px solid #e5a5a0;border-radius:8px;">
+        <strong>发现清理范围之外的账号，当前不应继续。</strong>
+        {% for user in preview.other_users %}
+        <p>{{ user.username }}（{{ user.role }}）</p>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <h3 style="margin-top:26px;">三、清理影响与注意事项</h3>
+
+    <ul>
+        <li>司机、学生、家长业务账号及其对应业务档案将属于预计清理范围。</li>
+        <li>固定乘车安排、出车任务、上下车记录和家长通知属于预计清理范围。</li>
+        <li>管理员账号和调度员账号必须保留。</li>
+        <li>管理员操作日志、数据库表结构和迁移记录不在清理范围内。</li>
+        <li>项目源代码、媒体文件和已有数据库备份文件不在清理范围内。</li>
+        <li>正式清理前必须重新核对数据，并成功创建、验证数据库备份。</li>
+    </ul>
+
+    <div style="margin-top:22px;padding:16px;background:#fff8e8;border:1px solid #f1dfb7;border-radius:8px;">
+        <strong>重要提醒：</strong>
+        当前页面的确认只代表核对清理范围，不代表授权执行数据库删除。
+        提交后不会调用实际清理函数，也不会创建备份或删除任何数据。
+    </div>
+
+    {% if confirmed %}
+    <div style="margin-top:22px;padding:16px;background:#edf7ed;border:1px solid #b7d7b9;border-radius:8px;">
+        <strong>二次确认流程已完成。</strong>
+        <p>本次仅完成页面确认，没有执行任何数据删除。</p>
+        <p style="margin-top:16px;">
+            <a href="{% url 'system_manage:demo_data_cleanup_execute' %}" class="btn">
+                进入正式清理执行确认
+            </a>
+        </p>
+    </div>
+    {% else %}
+    <form method="post" style="margin-top:24px;">
+        {% csrf_token %}
+        <label for="confirmation" style="display:block;margin-bottom:8px;font-weight:bold;">
+            如已核对上述范围，请输入：CONFIRM CLEANUP SCOPE
+        </label>
+        <input
+            type="text"
+            id="confirmation"
+            name="confirmation"
+            autocomplete="off"
+            placeholder="请输入指定确认文字"
+            style="width:100%;max-width:420px;padding:11px;border:1px solid #ccd4df;border-radius:6px;box-sizing:border-box;"
+        >
+        <div style="margin-top:16px;">
+            <button type="submit" class="btn">提交二次确认</button>
+        </div>
+    </form>
+    {% endif %}
+
+    <div style="margin-top:24px;display:flex;gap:12px;flex-wrap:wrap;">
+        <a href="{% url 'system_manage:demo_data_cleanup_preview' %}" class="btn">
+            返回清理预览
+        </a>
+        <a href="{% url 'system_manage:backup_management' %}" class="btn">
+            前往数据库备份
+        </a>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,41 @@
+﻿{% extends "base.html" %}
+
+{% block title %}用户登录 - 汽车服务管理系统{% endblock %}
+
+{% block content %}
+
+<div style="max-width:430px;margin:50px auto;">
+
+    <div class="card">
+
+        <h2 style="text-align:center;">系统登录</h2>
+
+        <p class="muted" style="text-align:center;">
+            欢迎使用汽车服务管理系统
+        </p>
+
+        {% if form.non_field_errors %}
+            <div class="message">
+                {{ form.non_field_errors }}
+            </div>
+        {% endif %}
+
+        <form method="post">
+            {% csrf_token %}
+
+            <label>用户名</label>
+            {{ form.username }}
+
+            <label>密码</label>
+            {{ form.password }}
+
+            <button type="submit" class="btn" style="width:100%;">
+                登 录
+            </button>
+        </form>
+
+    </div>
+
+</div>
+
+{% endblock %}

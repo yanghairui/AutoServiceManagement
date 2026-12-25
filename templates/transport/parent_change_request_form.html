@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+
+{% block title %}提交临时乘车变更申请{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap;margin-bottom:20px;">
+        <h2 style="margin:0;">提交临时乘车变更申请</h2>
+        <a href="{% url 'dashboard' %}" class="btn" style="background:#754c32;white-space:nowrap;">返回工作台</a>
+    </div>
+
+    <p class="muted">
+        本申请只针对指定日期和乘车方向，不会修改孩子的长期乘车安排。
+        申请通过审核后才会生效。
+    </p>
+
+    <p class="muted">
+        上学只能调整上车站点；放学只能调整下车站点。
+        车辆和司机由调度员安排。
+    </p>
+
+    <form method="post">
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+            <div class="card" style="border-left:4px solid #b42318;">
+                {{ form.non_field_errors }}
+            </div>
+        {% endif %}
+
+        {% for field in form %}
+            <div style="margin-bottom:18px;">
+                <label for="{{ field.id_for_label }}">
+                    {{ field.label }}
+                </label>
+
+                {{ field }}
+
+                {% if field.help_text %}
+                    <p class="muted">{{ field.help_text }}</p>
+                {% endif %}
+
+                {% for error in field.errors %}
+                    <p style="color:#b42318;">{{ error }}</p>
+                {% endfor %}
+            </div>
+        {% endfor %}
+
+        <div id="route-options-message" class="muted" style="margin-bottom:15px;">
+            请先选择学生、变更日期和乘车方向。
+        </div>
+
+        <button type="submit" class="btn">提交申请</button>
+
+        <a href="{% url 'transport:parent_change_request_list' %}" class="btn">
+            返回申请记录
+        </a>
+    </form>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const student = document.getElementById("id_student");
+    const requestDate = document.getElementById("id_request_date");
+    const direction = document.getElementById("id_direction");
+    const schedule = document.getElementById("id_requested_schedule");
+    const stop = document.getElementById("id_requested_stop");
+    const message = document.getElementById("route-options-message");
+
+    if (!student || !requestDate || !direction || !schedule || !stop) {
+        return;
+    }
+
+    const optionsUrl = "{% url 'transport:parent_change_request_options' %}";
+    let requestNumber = 0;
+
+    function resetSelect(element, placeholder) {
+        element.innerHTML = "";
+        const option = document.createElement("option");
+        option.value = "";
+        option.textContent = placeholder;
+        element.appendChild(option);
+    }
+
+    async function loadOptions() {
+        const currentRequest = ++requestNumber;
+
+        resetSelect(schedule, "请先选择学生、日期和方向");
+        resetSelect(stop, "请先选择学生、日期和方向");
+
+        const studentId = student.value;
+        const dateValue = requestDate.value;
+        const directionValue = direction.value;
+
+        if (!studentId || !dateValue || !directionValue) {
+            message.textContent = "请先选择学生、变更日期和乘车方向。";
+            return;
+        }
+
+        message.textContent = "正在查询该学生的固定路线和可选班次……";
+
+        const params = new URLSearchParams({
+            student: studentId,
+            request_date: dateValue,
+            direction: directionValue
+        });
+
+        try {
+            const response = await fetch(optionsUrl + "?" + params.toString(), {
+                headers: {"X-Requested-With": "XMLHttpRequest"}
+            });
+
+            const data = await response.json();
+
+            if (currentRequest !== requestNumber) {
+                return;
+            }
+
+            if (!response.ok) {
+                message.textContent = data.error || "暂时无法获取路线信息。";
+                return;
+            }
+
+            resetSelect(schedule, "请选择调整后的班次");
+            data.schedules.forEach(function (item) {
+                const option = document.createElement("option");
+                option.value = item.id;
+                option.textContent = item.time;
+                schedule.appendChild(option);
+            });
+
+            const stopLabel = directionValue === "morning"
+                ? "请选择新的上车站点"
+                : "请选择新的下车站点";
+
+            resetSelect(stop, stopLabel);
+            data.stops.forEach(function (item) {
+                const option = document.createElement("option");
+                option.value = item.id;
+                option.textContent = item.name;
+                stop.appendChild(option);
+            });
+
+            message.textContent =
+                "当前路线：" + data.route_name +
+                "。已加载 " + data.schedules.length +
+                " 个可选班次和 " + data.stops.length + " 个有效站点。";
+
+        } catch (error) {
+            if (currentRequest === requestNumber) {
+                message.textContent = "查询失败，请刷新页面后重试。";
+            }
+        }
+    }
+
+    student.addEventListener("change", loadOptions);
+    requestDate.addEventListener("change", loadOptions);
+    direction.addEventListener("change", loadOptions);
+
+    if (student.value && requestDate.value && direction.value) {
+        loadOptions();
+    }
+});
+</script>
+{% endblock %}

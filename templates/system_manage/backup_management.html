@@ -1,0 +1,71 @@
+﻿{% extends "base.html" %}
+
+{% block title %}数据备份与恢复{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h2>数据备份与恢复</h2>
+
+    <p>
+        在这里创建数据库备份、下载历史备份，或将系统恢复到指定备份时间点。
+    </p>
+
+    <form method="post" action="{% url 'system_manage:backup_create' %}">
+        {% csrf_token %}
+        <button type="submit" class="btn">
+            立即创建数据库备份
+        </button>
+    </form>
+
+    <hr>
+
+    <h3>历史备份记录</h3>
+
+    {% if backup_files %}
+        <div style="overflow-x:auto;">
+            <table style="width:100%; border-collapse:collapse;">
+                <thead>
+                    <tr>
+                        <th style="text-align:left; padding:10px;">备份文件</th>
+                        <th style="text-align:left; padding:10px;">文件大小</th>
+                        <th style="text-align:left; padding:10px;">备份时间</th>
+                        <th style="text-align:left; padding:10px;">操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for file in backup_files %}
+                    <tr>
+                        <td style="padding:10px;">{{ file.filename }}</td>
+                        <td style="padding:10px;">{{ file.size }}</td>
+                        <td style="padding:10px;">
+                            {{ file.created_at|date:"Y-m-d H:i:s" }}
+                        </td>
+                        <td style="padding:10px; white-space:nowrap;">
+                            <a
+                                class="btn"
+                                href="{% url 'system_manage:backup_download' file.filename %}"
+                            >
+                                下载
+                            </a>
+
+                            <a
+                                class="btn"
+                                href="{% url 'system_manage:backup_restore_confirm' file.filename %}"
+                            >
+                                恢复
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p>目前还没有数据库备份记录。</p>
+    {% endif %}
+
+    <hr>
+
+    <a href="{% url 'dashboard' %}" class="btn">返回管理工作台</a>
+</div>
+{% endblock %}
